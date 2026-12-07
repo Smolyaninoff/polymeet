@@ -165,6 +165,19 @@ class MeetingService:
         )
         return items, next_cursor
 
+    async def delete_draft(self, meeting_id: int, organizer: User) -> None:
+        meeting = await self._meetings.get_for_update(meeting_id)
+        if meeting is None or (
+            meeting.status == MeetingStatus.DRAFT and meeting.organizer_id != organizer.id
+        ):
+            raise NotFoundError("Встреча не найдена")
+        if meeting.organizer_id != organizer.id:
+            raise ForbiddenError()
+        if meeting.status != MeetingStatus.DRAFT:
+            raise InvalidTransitionError("Удалить можно только черновик")
+        await self._session.delete(meeting)
+        await self._session.commit()
+
     async def set_location(self, meeting_id: int, actor: User, lat: float, lon: float) -> Meeting:
         meeting = await self._meetings.get_for_update(meeting_id)
         if meeting is None:

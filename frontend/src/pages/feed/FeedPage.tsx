@@ -5,6 +5,7 @@ import { useMeetingsFeed } from "@/features/meetings/hooks";
 import { Banner } from "@/widgets/banner/Banner";
 import { FilterSidebar } from "@/widgets/filters/FilterSidebar";
 import { MeetingCard } from "@/widgets/meeting-card/MeetingCard";
+import { ReportDialog } from "@/widgets/meeting-card/ReportDialog";
 import { ViewToggle, type ViewMode } from "@/widgets/view-toggle/ViewToggle";
 import { MapView } from "@/widgets/mapview/MapView";
 import type { FiltersState } from "@/features/meetings/filters/categories";
@@ -40,6 +41,7 @@ export function FeedPage() {
   const [position, setPosition] = useState<{ lat: number; lon: number } | null>(null);
   const [locationError, setLocationError] = useState("");
   const [view, setView] = useState<ViewMode>("list");
+  const [complaint, setComplaint] = useState<{ id: number; title: string } | null>(null);
 
   const apiFilters = useMemo(
     () => ({ ...buildApiFilters(appliedFilters, query), ...(appliedFilters && position ? { ...position, radius_km: appliedFilters.radiusKm } : {}) }),
@@ -179,6 +181,8 @@ const handleJoinMeeting = (meetingId: number) => {
                       applyMutation.variables?.meetingId === meeting.id
                     }
                     onJoin={handleJoinMeeting}
+                    onReport={user && user.id !== meeting.organizer.id
+                      ? () => setComplaint({ id: meeting.id, title: meeting.title }) : undefined}
                   />
                 ))}
               </div>
@@ -202,6 +206,7 @@ const handleJoinMeeting = (meetingId: number) => {
           )}
         </section>
       </div>
+      {complaint && <ReportDialog meeting={complaint} onClose={() => setComplaint(null)} />}
     </div>
   );
 }

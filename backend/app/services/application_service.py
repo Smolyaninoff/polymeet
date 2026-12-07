@@ -137,6 +137,8 @@ class ApplicationService:
         application = await self._applications.get_active(meeting.id, user.id, for_update=True)
         if application is None:
             raise NotFoundError("Заявка не найдена")
+        if meeting.status == MeetingStatus.FINISHED:
+            raise InvalidTransitionError("Нельзя отозвать заявку после закрытия встречи")
         old_status = application.status
         promoted = await self._apply_plan(meeting, application, withdraw_plan(old_status))
         await self._session.commit()

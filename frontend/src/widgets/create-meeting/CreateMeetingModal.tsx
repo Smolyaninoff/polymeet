@@ -44,7 +44,7 @@ export function CreateMeetingModal({
     if (key) {
       setErrors((prev) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { [key as keyof ValidationErrors]: _, ...rest } = prev;
+        const { [key === "latitude" || key === "longitude" ? "coordinates" : key as keyof ValidationErrors]: _, ...rest } = prev;
         return rest;
       });
     }
@@ -141,6 +141,16 @@ export function CreateMeetingModal({
               placeholder="Напр.: ауд.305 СПбПУ, Политехническая"
               error={errors.address}
             />
+            <fieldset className="space-y-2">
+              <legend className="text-sm text-slate-300">Координаты вручную (необязательно)</legend>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField label="Широта" value={form.latitude ?? ""}
+                  onChange={(e) => update({ latitude: e.target.value })} placeholder="59.94" />
+                <FormField label="Долгота" value={form.longitude ?? ""}
+                  onChange={(e) => update({ longitude: e.target.value })} placeholder="30.32" />
+              </div>
+              {errors.coordinates && <p role="alert" className="text-sm text-red-400">{errors.coordinates}</p>}
+            </fieldset>
           </div>
 
           {submitError && <p role="alert" className="px-6 pb-2 text-sm text-red-400">{submitError}</p>}

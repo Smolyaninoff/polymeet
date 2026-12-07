@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -49,6 +50,7 @@ class Application(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Время последней смены статуса после подачи
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    present: Mapped[bool | None] = mapped_column(Boolean)
 
     meeting: Mapped[Meeting] = relationship(lazy="raise")
     user: Mapped[User] = relationship(lazy="raise")

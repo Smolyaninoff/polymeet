@@ -42,7 +42,6 @@ class User(Base):
     notification_radius_km: Mapped[int] = mapped_column(Integer, server_default="10")
     role: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     # Надёжность участника (README, ER): на скольких отмеченных встречах он был.
-    # Отметка явки в эту фазу не входит, счётчики пока остаются нулевыми.
     attended_count: Mapped[int] = mapped_column(Integer, server_default="0")
     marked_count: Mapped[int] = mapped_column(Integer, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -58,6 +58,7 @@ async def test_migrations_upgrade_downgrade_upgrade_on_empty_database(
             "geocode_cache",
             "applications",
             "chat_messages",
+            "reports",
         },
         EXTENSIONS,
     )
@@ -78,6 +79,7 @@ async def test_migrations_upgrade_downgrade_upgrade_on_empty_database(
             "geocode_cache",
             "applications",
             "chat_messages",
+            "reports",
         },
         EXTENSIONS,
     )

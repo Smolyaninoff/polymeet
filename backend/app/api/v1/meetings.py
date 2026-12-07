@@ -23,6 +23,7 @@ from app.api.errors import (
 from app.api.v1.applications import ApplicationServiceDep
 from app.api.v1.mappers import to_meeting_list_item, to_meeting_out, to_my_application_out
 from app.api.v1.params import Cursor, MeetingId, p95
+from app.schemas.applications import AttendanceIn
 from app.schemas.meetings import (
     CategorySlug,
     LocationIn,
@@ -32,6 +33,7 @@ from app.schemas.meetings import (
     MeetingPage,
     MeetingUpdate,
 )
+from app.services.attendance_service import mark_attendance as save_attendance
 from app.services.feed_cache import FeedCache
 from app.services.feed_service import FeedService
 from app.services.geocoding_port import GeocodingPort
@@ -232,3 +234,36 @@ async def set_meeting_location(
     meeting_id: MeetingId, payload: LocationIn, user: CurrentUser, service: MeetingServiceDep
 ) -> MeetingOut:
     return to_meeting_out(await service.set_location(meeting_id, user, payload.lat, payload.lon))
+
+
+@router.put(
+    "/{meeting_id}/attendance",
+    status_code=204,
+    summary="Отметить явку принятого участника",
+    responses=error_responses(
+        UnauthorizedError, ForbiddenError, NotFoundError, InvalidTransitionError, ValidationAppError
+    ),
+)
+async def mark_attendance(
+    meeting_id: MeetingId,
+    payload: AttendanceIn,
+    user: CurrentUser,
+    session: SessionDep,
+    feed_cache: FeedCacheDep,
+) -> None:
+    if await save_attendance(session, user, meeting_id, payload.application_id, payload.present):
+        await feed_cache.bump()
+
+
+@router.delete(
+    "/{meeting_id}",
+    status_code=204,
+    summary="Удалить свой черновик встречи",
+    responses=error_responses(
+        UnauthorizedError, ForbiddenError, NotFoundError, InvalidTransitionError, ValidationAppError
+    ),
+)
+async def delete_meeting(
+    meeting_id: MeetingId, user: CurrentUser, service: MeetingServiceDep
+) -> None:
+    await service.delete_draft(meeting_id, user)

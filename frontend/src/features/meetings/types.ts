@@ -19,6 +19,8 @@ export interface MyEvent extends Meeting {
   status: EventStatus;
   role: UserRole;
   hasRoute: boolean;
+  isDraft?: boolean;
+  present?: boolean | null;
 }
 
 export interface MeetingFormData {
@@ -28,4 +30,6 @@ export interface MeetingFormData {
   date: string; // datetime-local: YYYY-MM-DDTHH:MM
   maxSeats: number;
   address: string;
+  latitude?: string;
+  longitude?: string;
 }

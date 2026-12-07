@@ -18,7 +18,7 @@ class UserOut(BaseModel):
     contacts_accepted_only: bool
     show_location: bool
     notification_radius_km: int
-    role: int = Field(description="Роль: 0 — обычный пользователь")
+    role: int = Field(description="Роль: 0 — пользователь, 1 — модератор")
     attended_count: int = Field(description="На скольких отмеченных встречах участник был")
     marked_count: int = Field(description="На скольких встречах ему отмечали явку")
     attendance_rate: float | None = Field(

@@ -79,6 +79,7 @@ def to_application_out(application: Application) -> ApplicationOut:
         message=application.message,
         created_at=application.created_at,
         decided_at=application.decided_at,
+        present=application.present,
         user=ApplicantOut(
             id=application.user.id,
             display_name=application.user.display_name,
@@ -96,6 +97,7 @@ def to_my_application_item(application: Application) -> MyApplicationItem:
         message=application.message,
         created_at=application.created_at,
         decided_at=application.decided_at,
+        present=application.present,
         meeting=MeetingBrief(
             id=meeting.id,
             title=meeting.title,

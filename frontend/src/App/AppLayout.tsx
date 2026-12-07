@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import { Navbar } from "@/widgets/navbar/Navbar";
 import { CreateMeetingModal } from "@/widgets/create-meeting/CreateMeetingModal";
 import type { MeetingFormData } from "@/features/meetings/types";
+import { setMeetingLocation } from "@/features/meetings/api";
 import {
   useCreateMeeting,
   useUpdateMeeting,
@@ -26,6 +27,10 @@ export function AppLayout() {
         capacity: data.maxSeats,
         auto_accept: false,
       });
+
+      if (data.latitude?.trim() && data.longitude?.trim()) {
+        await setMeetingLocation(createdMeeting.id, Number(data.latitude), Number(data.longitude));
+      }
 
       // 2. Publish it so it appears in the public feed.
       await updateMeetingMutation.mutateAsync({

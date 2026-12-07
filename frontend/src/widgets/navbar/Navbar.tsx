@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { CalendarDays, Heart, Plus, Settings2 } from "lucide-react";
+import { CalendarDays, Flag, Heart, Plus, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/context";
 import { useMyMeetings } from "@/features/user/hooks";
@@ -18,6 +18,7 @@ interface NavbarProps {
 export function Navbar({ onCreateClick }: NavbarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const visibleTabs = user?.role === 1 ? [...tabs, { to: "/reports", label: "Жалобы", icon: Flag }] : tabs;
   const myMeetingsQuery = useMyMeetings(Boolean(user));
 
   const organizedCount =
@@ -48,7 +49,7 @@ export function Navbar({ onCreateClick }: NavbarProps) {
         </NavLink>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {tabs.map(({ to, label, icon: Icon }) => (
+          {visibleTabs.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to}>
               {({ isActive }) => (
                 <Button

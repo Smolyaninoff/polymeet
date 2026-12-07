@@ -166,6 +166,7 @@ export interface ApplicationOut {
   message: string;
   created_at: string;
   decided_at: string | null;
+  present: boolean | null;
   user: {
     id: number;
     display_name: string;
@@ -180,6 +181,7 @@ export interface MyApplicationItem {
   message: string;
   created_at: string;
   decided_at: string | null;
+  present: boolean | null;
   meeting: {
     id: number;
     title: string;

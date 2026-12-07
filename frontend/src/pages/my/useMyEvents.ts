@@ -27,6 +27,8 @@ function getStatus(
   role: UserRole,
   applicationStatus?: ApplicationStatus
 ): EventStatus {
+  if (meeting.status === "cancelled") return "cancelled";
+  if (meeting.status === "draft") return "pending";
   if (
     meeting.status === "finished" ||
     new Date(meeting.starts_at).getTime() < Date.now()
@@ -34,10 +36,8 @@ function getStatus(
     return "completed";
   }
 
-  if (meeting.status === "cancelled") return "cancelled";
-
   if (role === "organizer") {
-    return meeting.status === "draft" ? "pending" : "confirmed";
+    return "confirmed";
   }
 
   if (applicationStatus === "accepted") return "approved";
@@ -67,6 +67,7 @@ function toEvent(
     status: getStatus(meeting, role, applicationStatus),
     role,
     hasRoute: meeting.lat !== null && meeting.lon !== null,
+    isDraft: meeting.status === "draft",
   };
 }
 
@@ -79,7 +80,7 @@ async function fetchMyEvents(): Promise<MyEvent[]> {
   const participantEvents = await Promise.all(
     applications.items.map(async (application) => {
       const meeting = await fetchMeeting(application.meeting.id);
-      return toEvent(meeting, "participant", application.status);
+      return { ...toEvent(meeting, "participant", application.status), present: application.present };
     })
   );
 

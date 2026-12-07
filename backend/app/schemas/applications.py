@@ -17,6 +17,11 @@ class DecisionIn(BaseModel):
     decision: Literal["accepted", "rejected"]
 
 
+class AttendanceIn(BaseModel):
+    application_id: Annotated[int, Field(gt=0)]
+    present: bool
+
+
 class ApplicantOut(BaseModel):
     id: int
     display_name: str
@@ -31,6 +36,7 @@ class ApplicationOut(BaseModel):
     message: str | None
     created_at: datetime
     decided_at: datetime | None
+    present: bool | None
     user: ApplicantOut
 
 
@@ -49,6 +55,7 @@ class MyApplicationItem(BaseModel):
     message: str | None
     created_at: datetime
     decided_at: datetime | None
+    present: bool | None
     meeting: MeetingBrief
 
 

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch, apiDelete } from "@/shared/api/client";
+import { apiGet, apiPost, apiPatch, apiDelete, apiPut } from "@/shared/api/client";
 import type {
   MeetingPage,
   MeetingOut,
@@ -67,4 +67,8 @@ export async function updateMeeting(
 
 export async function deleteMeeting(id: number): Promise<void> {
   return apiDelete(`/meetings/${id}`);
+}
+
+export function setMeetingLocation(id: number, lat: number, lon: number): Promise<MeetingOut> {
+  return apiPut(`/meetings/${id}/location`, { lat, lon });
 }

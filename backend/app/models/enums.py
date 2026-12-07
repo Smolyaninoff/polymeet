@@ -4,6 +4,11 @@
 from enum import IntEnum
 
 
+class UserRole(IntEnum):
+    MEMBER = 0
+    MODERATOR = 1
+
+
 class MeetingStatus(IntEnum):
     DRAFT = 0
     PUBLISHED = 1

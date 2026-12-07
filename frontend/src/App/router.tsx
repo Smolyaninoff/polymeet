@@ -10,6 +10,7 @@ import { AppLayout } from "./AppLayout";
 import { FeedPage } from "@/pages/feed/FeedPage";
 import { MyEventsPage } from "@/pages/my/MyEventsPage";
 import { ModerationPage } from "@/pages/moderation/ModerationPage";
+import { ReportsPage } from "@/pages/moderation/ReportsPage";
 import { AuthPage } from "@/pages/auth/AuthPage";
 import { useAuth } from "@/features/auth/context";
 
@@ -60,6 +61,10 @@ const router = createBrowserRouter([
           {
             path: "/moderation",
             element: <ModerationPage />,
+          },
+          {
+            path: "/reports",
+            element: <ReportsPage />,
           },
         ],
       },

@@ -11,6 +11,7 @@ import {
 
 import type { FiltersState } from "@/features/meetings/filters/categories";
 import { useUpdateMeeting } from "@/features/meetings/hooks";
+import { deleteMeeting, setMeetingLocation } from "@/features/meetings/api";
 import { useWithdrawApplication } from "@/features/applications/hooks";
 
 import { FilterSidebar } from "@/widgets/filters/FilterSidebar";
@@ -49,6 +50,7 @@ export function MyEventsPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const editing = useMeeting(Number(editId));
   const [chatMeetingId, setChatMeetingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
 
   const events = useMemo(
     () => eventsQuery.data ?? [],
@@ -111,6 +113,17 @@ export function MyEventsPage() {
     );
   };
 
+  const removeDraft = async (id: string) => {
+    if (!window.confirm("Удалить черновик встречи?")) return;
+    setDeleteError("");
+    try {
+      await deleteMeeting(Number(id));
+      await refreshEvents();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Не удалось удалить черновик");
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
       <aside className="w-full shrink-0 space-y-6 lg:w-80">
@@ -143,6 +156,7 @@ export function MyEventsPage() {
       </aside>
 
       <main className="min-w-0 flex-1 space-y-4">
+        {deleteError && <p role="alert" className="text-red-400">{deleteError}</p>}
         <div className="flex flex-wrap gap-2">
           {TABS.map((item) => (
             <button
@@ -207,7 +221,8 @@ export function MyEventsPage() {
                 onChat={setChatMeetingId}
                 onApplications={setApplicationsId}
                 onEdit={setEditId}
-                onDelete={cancelMeeting}
+                onDelete={removeDraft}
+                onCancelMeeting={cancelMeeting}
                 onCancelApplication={cancelApplication}
               />
             ))}
@@ -225,8 +240,17 @@ export function MyEventsPage() {
 
       {applicationsId && <ApplicationsDialog meetingId={Number(applicationsId)} onClose={() => setApplicationsId(null)} />}
       {editId && editing.data && <CreateMeetingModal key={editId} isOpen mode="edit" onClose={() => setEditId(null)}
-        initialData={{ title: editing.data.title, categoryId: editing.data.category as import("@/features/meetings/filters/categories").CategoryId, description: editing.data.description, date: editing.data.starts_at, maxSeats: editing.data.capacity, address: editing.data.address }}
-        onSubmit={async (data) => { await updateMeetingMutation.mutateAsync({ id: Number(editId), input: { title: data.title.trim(), description: data.description.trim(), category: data.categoryId, starts_at: new Date(data.date).toISOString(), capacity: data.maxSeats, address: data.address.trim() } }); await refreshEvents(); }} />}
+        initialData={{ title: editing.data.title, categoryId: editing.data.category as import("@/features/meetings/filters/categories").CategoryId, description: editing.data.description, date: editing.data.starts_at, maxSeats: editing.data.capacity, address: editing.data.address, latitude: editing.data.geo_status === "manual" ? String(editing.data.lat ?? "") : "", longitude: editing.data.geo_status === "manual" ? String(editing.data.lon ?? "") : "" }}
+        onSubmit={async (data) => {
+          const id = Number(editId);
+          await updateMeetingMutation.mutateAsync({ id, input: { title: data.title.trim(), description: data.description.trim(), category: data.categoryId, starts_at: new Date(data.date).toISOString(), capacity: data.maxSeats, address: data.address.trim() } });
+          if (data.latitude?.trim() && data.longitude?.trim()) {
+            await setMeetingLocation(id, Number(data.latitude), Number(data.longitude));
+            await queryClient.invalidateQueries({ queryKey: ["meetings"] });
+            await queryClient.invalidateQueries({ queryKey: ["meeting", id] });
+          }
+          await refreshEvents();
+        }} />}
       <ChatSheet
         meetingId={chatMeetingId}
         isOpen={chatMeetingId !== null}

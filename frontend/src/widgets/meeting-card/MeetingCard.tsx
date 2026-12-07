@@ -28,6 +28,7 @@ interface MeetingCardProps {
   applicationStatus?: ApplicationStatus;
   isJoining?: boolean;
   onJoin?: (id: number) => void;
+  onReport?: () => void;
 }
 
 export function MeetingCard({
@@ -35,6 +36,7 @@ export function MeetingCard({
   applicationStatus,
   isJoining = false,
   onJoin,
+  onReport,
 }: MeetingCardProps) {
   const imageUrl =
     CATEGORY_IMAGES[meeting.category] || "/others.jpg";
@@ -45,7 +47,7 @@ export function MeetingCard({
     applicationStatus === "waitlist";
 
   const isFull = meeting.free_places === 0;
-  const disabled = isFull || hasApplication || isJoining;
+  const disabled = hasApplication || isJoining;
 
   const buttonText = isJoining
     ? "Отправка…"
@@ -56,7 +58,7 @@ export function MeetingCard({
         : applicationStatus === "pending"
           ? "Заявка отправлена"
           : isFull
-            ? "Мест нет"
+            ? "В лист ожидания"
             : "Подать заявку";
 
   return (
@@ -73,6 +75,8 @@ export function MeetingCard({
         <button className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-black/40 text-white/70 backdrop-blur-sm transition hover:text-white">
           <Bookmark size={16} />
         </button>
+        {onReport && <button type="button" onClick={onReport}
+          className="mt-2 text-sm text-slate-400 hover:text-white">Пожаловаться</button>}
 
         <span className="absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
           {meeting.category}

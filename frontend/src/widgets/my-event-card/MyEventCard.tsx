@@ -19,6 +19,7 @@ interface MyEventCardProps {
   onEdit?: (id: string) => void;
   onApplications?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onCancelMeeting?: (id: string) => void;
   onCancelApplication?: (id: string) => void;
 }
 
@@ -36,6 +37,7 @@ export function MyEventCard({
   onEdit,
   onApplications,
   onDelete,
+  onCancelMeeting,
   onCancelApplication,
 }: MyEventCardProps) {
   const category = CATEGORIES.find((c) => c.id === event.categoryId);
@@ -81,18 +83,17 @@ const menuOptions = [
   ...(event.role === "organizer"
     ? [
         { icon: MessageSquare, label: "Заявки", onClick: () => onApplications?.(event.id), danger: false },
-        {
+        ...(event.status !== "completed" && event.status !== "cancelled" ? [{
           icon: Pencil,
           label: "Редактировать",
           onClick: () => onEdit?.(event.id),
           danger: false,
-        },
-        {
+        }, {
           icon: Trash2,
-          label: "Отменить встречу",
-          onClick: () => onDelete?.(event.id),
+          label: event.isDraft ? "Удалить черновик" : "Отменить встречу",
+          onClick: () => event.isDraft ? onDelete?.(event.id) : onCancelMeeting?.(event.id),
           danger: true,
-        },
+        }] : []),
       ]
     : [
         {
@@ -132,6 +133,11 @@ const menuOptions = [
         </div>
       </div>
 
+      {event.present != null && (
+        <p className="px-4 pt-3 text-sm text-slate-300">
+          Явка: {event.present ? "присутствовал" : "не присутствовал"}
+        </p>
+      )}
       {/* Body */}
       <div className="p-4">
         <h3 className="text-sm font-semibold text-white">{event.title}</h3>

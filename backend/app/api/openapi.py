@@ -23,6 +23,7 @@ OPENAPI_TAGS = [
     {"name": "categories", "description": "Справочник категорий встреч"},
     {"name": "meetings", "description": "Лента, карта, создание и правка встреч"},
     {"name": "applications", "description": "Заявки на участие и решения организатора"},
+    {"name": "moderation", "description": "Жалобы на встречи и решения модератора"},
     {"name": "health", "description": "Проверки живости и готовности"},
 ]
 
