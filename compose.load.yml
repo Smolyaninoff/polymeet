@@ -1,0 +1,113 @@
+name: polymeet-load
+
+x-backend-env: &backend-env
+  APP_ENV: test
+  LOG_LEVEL: INFO
+  APP_TIMEZONE: Europe/Moscow
+  DATABASE_URL: postgresql+asyncpg://polymeet_test:polymeet_test@db:5432/polymeet_test
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: local-testing-secret-not-for-production
+  GEOCODER_BASE_URL: http://fake-nominatim:8080
+  GEOCODER_USER_AGENT: PolyMeet-Testing/1.0
+  GEOCODER_RPS: 1
+  GEOCODER_TIMEOUT_SEC: 1.5
+  GEOCODER_RETRIES: 2
+  GEO_RETRY_DELAYS_SEC: 2,2,2
+  CB_OPEN_SECONDS: 5
+  FEED_CACHE_TTL_SEC: 30
+
+x-backend-build: &backend-build
+  context: ./backend
+  target: prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: polymeet_test
+      POSTGRES_PASSWORD: polymeet_test
+      POSTGRES_DB: polymeet_test
+    volumes:
+      - testing_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polymeet_test -d polymeet_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - testing_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fake-nominatim:
+    build:
+      context: ./backend
+      target: dev
+    command: ["uvicorn", "tests.fakes.nominatim.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    ports:
+      - "127.0.0.1:${TEST_GEO_PORT:-18081}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8080/_stats', timeout=3)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: *backend-build
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: *backend-build
+    environment:
+      <<: *backend-env
+      WEB_CONCURRENCY: 2
+    ports:
+      - "127.0.0.1:${TEST_API_PORT:-18080}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      fake-nominatim:
+        condition: service_healthy
+
+  worker:
+    build: *backend-build
+    command: ["arq", "app.workers.settings.WorkerSettings"]
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      fake-nominatim:
+        condition: service_healthy
+
+volumes:
+  testing_pgdata:
+  testing_redisdata:

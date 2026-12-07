@@ -3,6 +3,7 @@
 import os
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -36,18 +37,18 @@ def register(api):
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def create_meeting(api, headers, address):
+def create_meeting(api, headers, address, *, title="Вечер настольных игр", auto_accept=False):
     response = api.post(
         "/api/v1/meetings",
         headers=headers,
         json={
-            "title": "Вечер настольных игр",
+            "title": title,
             "category": "games",
             "starts_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
             "duration_minutes": 90,
             "address": address,
             "capacity": 2,
-            "auto_accept": False,
+            "auto_accept": auto_accept,
         },
     )
     assert response.status_code == 201, response.text
@@ -110,8 +111,6 @@ def test_meeting_and_waitlist(clients):
 
 
 def test_geocoding_rate_and_cache(clients):
-    from concurrent.futures import ThreadPoolExecutor
-
     api, geo = clients
     assert geo.post("/_control", json={"mode": "ok"}).status_code == 200
     owner = register(api)
@@ -170,3 +169,69 @@ def test_geocoder_unavailable_and_manual_location(clients):
     assert wait_for_location(api, recovered["id"], owner)["lat"] is not None
     manual_after = api.get(f"/api/v1/meetings/{created['id']}", headers=owner).json()
     assert manual_after["geo_status"] == "manual"
+
+
+def test_meeting_geocoding_feed_and_waitlist(clients):
+    api, geo = clients
+    assert geo.post("/_control", json={"mode": "ok"}).status_code == 200
+    owner = register(api)
+    participants = [register(api) for _ in range(3)]
+    identity = uuid.uuid4().hex
+    title = f"Шахматная встреча {identity}"
+    meeting = create_meeting(
+        api, owner, f"Политехническая 29, {identity}", title=title, auto_accept=True
+    )
+    meeting_path = f"/api/v1/meetings/{meeting['id']}"
+    assert meeting["status"] == "draft"
+    assert meeting["geo_status"] == "pending"
+    located = wait_for_location(api, meeting["id"], owner)
+    assert located["lat"] is not None and located["lon"] is not None
+    published = api.patch(meeting_path, headers=owner, json={"status": "published"})
+    assert published.status_code == 200, published.text
+
+    feed = api.get(
+        "/api/v1/meetings",
+        params={"q": title, "lat": located["lat"], "lon": located["lon"], "radius_km": 5},
+    )
+    assert feed.status_code == 200, feed.text
+    assert [item["id"] for item in feed.json()["items"]] == [meeting["id"]]
+
+    applications = f"{meeting_path}/applications"
+    responses = [api.post(applications, headers=user) for user in participants]
+    assert all(response.status_code == 201 for response in responses)
+    assert [response.json()["status"] for response in responses] == [
+        "accepted",
+        "accepted",
+        "waitlist",
+    ]
+    assert api.delete(f"{applications}/me", headers=participants[1]).status_code == 204
+    updated = api.get(meeting_path, headers=participants[2])
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["my_application"]["status"] == "accepted"
+    assert updated.json()["accepted_count"] == 2
+
+
+def test_concurrent_applications_never_exceed_capacity(clients):
+    api, _ = clients
+    owner = register(api)
+    participants = [register(api) for _ in range(6)]
+    created = create_meeting(
+        api, owner, f"Политехническая 29, {uuid.uuid4().hex}", auto_accept=True
+    )
+    meeting_path = f"/api/v1/meetings/{created['id']}"
+    response = api.put(f"{meeting_path}/location", headers=owner, json={"lat": 59.94, "lon": 30.32})
+    assert response.status_code == 200, response.text
+    response = api.patch(meeting_path, headers=owner, json={"status": "published"})
+    assert response.status_code == 200, response.text
+
+    def apply(headers):
+        return api.post(f"{meeting_path}/applications", headers=headers)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(apply, participants))
+    assert all(result.status_code == 201 for result in results), [result.text for result in results]
+    statuses = sorted(result.json()["status"] for result in results)
+    assert statuses == ["accepted", "accepted", "waitlist", "waitlist", "waitlist", "waitlist"]
+    card = api.get(meeting_path)
+    assert card.status_code == 200, card.text
+    assert (card.json()["accepted_count"], card.json()["capacity"]) == (2, 2)

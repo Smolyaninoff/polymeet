@@ -1,0 +1,5 @@
+{
+  "low": {"users": 10, "spawn_rate": 2, "duration_seconds": 120},
+  "target": {"users": 32, "spawn_rate": 5, "duration_seconds": 180},
+  "stress": {"users": 80, "spawn_rate": 10, "duration_seconds": 180}
+}

@@ -314,10 +314,13 @@ flowchart LR
 ```bash
 ./run.sh up     # приложение: http://localhost
 ./run.sh test-unit  # модульные тесты и отчёты
-./run.sh test       # полный тестовый стенд (следующий этап)
+./run.sh test       # модульные, интеграционные и сквозные тесты backend
 ./run.sh logs   # журналы
 ./run.sh down   # остановка приложения с сохранением данных
 ```
+
+Сценарии и сводки описаны в документации по [интеграционному тестированию](docs/integration-testing.md)
+и [нагрузочному тестированию Locust](docs/load-testing.md).
 
 Альтернатива для запуска приложения: `docker compose up --build`. Документация API доступна по адресу `http://localhost/api/docs`.
 
